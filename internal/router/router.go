@@ -24,6 +24,12 @@ func SetupRouter(
 		c.JSON(200, gin.H{"status": "ok", "service": "emms-server"})
 	})
 
+	// serve frontend static files
+	r.Static("/css", "./frontend/css")
+	r.Static("/js", "./frontend/js")
+	r.Static("/assets", "./frontend/assets")
+	r.GET("/", func(c *gin.Context) { c.File("./frontend/index.html") })
+
 	api := r.Group("/api/v1")
 
 	// ===== public routes =====
