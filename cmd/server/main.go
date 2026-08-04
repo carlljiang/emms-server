@@ -20,8 +20,12 @@ import (
 )
 
 func main() {
-	// load config
-	cfg, err := config.Load("")
+	// load config — try local config first, fall back to default
+	cfgPath := ""
+	if _, err := os.Stat("configs/config.local.yaml"); err == nil {
+		cfgPath = "configs/config.local.yaml"
+	}
+	cfg, err := config.Load(cfgPath)
 	if err != nil {
 		log.Fatalf("Failed to load config: %v", err)
 	}

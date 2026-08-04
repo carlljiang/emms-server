@@ -21,11 +21,13 @@ type ServerConfig struct {
 }
 
 type DatabaseConfig struct {
+	Driver          string        `mapstructure:"driver"` // mysql (default), sqlite
 	Host            string        `mapstructure:"host"`
 	Port            string        `mapstructure:"port"`
 	User            string        `mapstructure:"user"`
 	Password        string        `mapstructure:"password"`
 	DBName          string        `mapstructure:"dbname"`
+	DBFile          string        `mapstructure:"dbfile"` // SQLite file path
 	Charset         string        `mapstructure:"charset"`
 	MaxOpenConns    int           `mapstructure:"max_open_conns"`
 	MaxIdleConns    int           `mapstructure:"max_idle_conns"`
@@ -61,6 +63,8 @@ func Load(path string) (*Config, error) {
 	viper.SetDefault("server.port", "8080")
 	viper.SetDefault("server.mode", "debug")
 	viper.SetDefault("server.version", "1.0.0")
+	viper.SetDefault("database.driver", "mysql")
+	viper.SetDefault("database.dbfile", "./data/emms.db")
 	viper.SetDefault("database.host", "127.0.0.1")
 	viper.SetDefault("database.port", "3306")
 	viper.SetDefault("database.user", "root")

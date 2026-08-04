@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"gorm.io/driver/mysql"
+
+	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 	"gorm.io/gorm/schema"
@@ -15,17 +17,26 @@ import (
 
 var DB *gorm.DB
 
-func InitMySQL(cfg *config.DatabaseConfig) (*gorm.DB, error) {
+// InitDB initializes database based on driver type in config.
+func InitDB(cfg *config.DatabaseConfig) (*gorm.DB, error) {
 	logLevel := logger.Info
 	if cfg.MaxOpenConns > 100 {
 		logLevel = logger.Warn
 	}
 
-	dialector := mysql.New(mysql.Config{
-		DSN:                       cfg.DSN(),
-		DefaultStringSize:         255,
-		SkipInitializeWithVersion: false,
-	})
+	var dialector gorm.Dialector
+
+	switch cfg.Driver {
+	case "sqlite":
+		dialector = sqlite.Open(cfg.DBFile)
+		log.Printf("[DB] Using SQLite driver, file: %s", cfg.DBFile)
+	default:
+		dialector = mysql.New(mysql.Config{
+			DSN:                       cfg.DSN(),
+			DefaultStringSize:         255,
+			SkipInitializeWithVersion: false,
+		})
+	}
 
 	db, err := gorm.Open(dialector, &gorm.Config{
 		Logger: logger.Default.LogMode(logLevel),
@@ -37,32 +48,35 @@ func InitMySQL(cfg *config.DatabaseConfig) (*gorm.DB, error) {
 		return nil, fmt.Errorf("failed to connect database: %w", err)
 	}
 
-	sqlDB, err := db.DB()
-	if err != nil {
-		return nil, fmt.Errorf("failed to get sql.DB: %w", err)
-	}
-
-	sqlDB.SetMaxOpenConns(cfg.MaxOpenConns)
-	sqlDB.SetMaxIdleConns(cfg.MaxIdleConns)
-	sqlDB.SetConnMaxLifetime(cfg.ConnMaxLifetime)
-
-	if err := sqlDB.Ping(); err != nil {
-		return nil, fmt.Errorf("failed to ping database: %w", err)
+	// Connection pool settings (MySQL only; harmless defaults for SQLite)
+	if sqlDB, err := db.DB(); err == nil {
+		if cfg.Driver != "sqlite" {
+			sqlDB.SetMaxOpenConns(cfg.MaxOpenConns)
+			sqlDB.SetMaxIdleConns(cfg.MaxIdleConns)
+			sqlDB.SetConnMaxLifetime(cfg.ConnMaxLifetime)
+		}
 	}
 
 	DB = db
-	log.Println("[DB] MySQL connected successfully")
+	log.Printf("[DB] Connected successfully (driver: %s)", cfg.Driver)
 	return db, nil
+}
+
+// InitMySQL is a convenience alias for backward compatibility.
+func InitMySQL(cfg *config.DatabaseConfig) (*gorm.DB, error) {
+	return InitDB(cfg)
 }
 
 func AutoMigrate(db *gorm.DB, models ...interface{}) error {
 	for _, m := range models {
-		if err := db.Set("gorm:table_options", "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci").
-			AutoMigrate(m); err != nil {
+		mgr := db
+		// InnoDB only for MySQL
+		if db.Dialector.Name() != "sqlite" {
+			mgr = db.Set("gorm:table_options", "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci")
+		}
+		if err := mgr.AutoMigrate(m); err != nil {
 			return fmt.Errorf("auto migrate failed: %w", err)
 		}
-		tableName := db.NamingStrategy.TableName("")
-		_ = tableName
 	}
 	log.Println("[DB] Auto migration completed")
 	return nil
