@@ -1,0 +1,26 @@
+server:
+  port: "8080"
+  mode: "debug"   # debug | release | test
+  version: "1.0.0"
+
+database:
+  host: "127.0.0.1"
+  port: "3306"
+  user: "root"
+  password: "root123"
+  dbname: "emms"
+  charset: "utf8mb4"
+  max_open_conns: 50
+  max_idle_conns: 10
+  conn_max_lifetime: "1h"
+
+redis:
+  host: "127.0.0.1"
+  port: "6379"
+  password: ""
+  db: 0
+  pool_size: 20
+
+jwt:
+  secret: "change-me-in-production-use-256bit-key"
+  expire_time: "24h"

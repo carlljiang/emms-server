@@ -1,0 +1,49 @@
+# Binaries
+emms-server
+emms-server.exe
+*.exe
+*.dll
+*.so
+*.dylib
+bin/
+dist/
+
+# Test binary
+*.test
+
+# Output
+*.out
+
+# Go workspace
+go.work
+go.work.sum
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env
+.env
+.env.local
+.env.production
+
+# Logs
+logs/
+*.log
+
+# Temp
+tmp/
+temp/
+
+# Vendor
+vendor/
+
+# Config overrides (keep template)
+configs/config.local.yaml
