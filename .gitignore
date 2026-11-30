@@ -47,3 +47,6 @@ vendor/
 
 # Config overrides (keep template)
 configs/config.local.yaml
+
+# Local data
+data/
